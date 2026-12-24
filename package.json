@@ -1,0 +1,19 @@
+{
+  "name": "beldex-burn-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "test": "bun test",
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@bdxi/beldex-app-bridge": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/chrome": "^0.3.10",
+    "typescript": "^5.7.0"
+  }
+}
