@@ -54,7 +54,7 @@ export default function App() {
     <div className="site">
       <header className="header">
         <div className="brand">
-          <div className="brand-mark">B</div>
+          <img className="brand-mark" src="/logo.png" alt="Beldex Burn Tracker" />
           <div>
             <div className="brand-title">Beldex Burn Tracker</div>
             <div className="brand-sub">Chrome extension</div>
@@ -106,13 +106,6 @@ export default function App() {
                 <p>{feature.text}</p>
               </div>
             ))}
-          </div>
-
-          <h4>How the calculation works</h4>
-          <div className="card card-frame">
-            <ol className="pipeline">
-              {PIPELINE.map((step) => <li key={step}>{step}</li>)}
-            </ol>
           </div>
 
           <div className="card card-frame privacy-note">
