@@ -86,6 +86,7 @@ describe("runBurnTrack", () => {
     expect(summary).toMatchObject({
       totalTransactions: 3,
       sendsScanned: 1,
+      sendHashes: [HASH_A],
       burnedAtomic: "2000000000",
       burnedBdx: "2",
       networkBurnAtomic: "100000000000000",
@@ -143,5 +144,50 @@ describe("runBurnTrack", () => {
     expect(calls).toBe(2)
     expect(summary.totalTransactions).toBe(0)
     expect(summary.burnedBdx).toBe("0")
+  })
+
+  test("reports zero burn for a single receive with no spent key images", async () => {
+    const queried: string[] = []
+    const summary = await runBurnTrack("11".repeat(32), makeDeps({
+      lwsGetAddressTxs: async () => ({
+        scanned_height: 100,
+        blockchain_height: 100,
+        transactions: [
+          tx({ hash: HASH_A, total_received: "5000000000", total_sent: "0" }),
+          tx({ hash: HASH_A, total_received: "5000000000", total_sent: "0" }),
+          tx({ hash: HASH_A, total_received: "5000000000", total_sent: "0" }),
+        ],
+      }),
+      fetchTransactionBurnedAtomic: async (hash) => {
+        queried.push(hash)
+        return 0n
+      },
+    }))
+    expect(summary.totalTransactions).toBe(1)
+    expect(summary.sendsScanned).toBe(0)
+    expect(summary.sendHashes).toEqual([])
+    expect(summary.burnedBdx).toBe("0")
+    expect(summary.percent).toBe("0")
+    expect(queried).toEqual([])
+  })
+
+  test("reports zero burn when the selected send has burned 0 on the explorer", async () => {
+    const RECEIVE_HASH = "c6df8ef4772710d87db8710d3dda1c12074a9403f7ab284353f3bc042f40756c"
+    const queried: string[] = []
+    const summary = await runBurnTrack("11".repeat(32), makeDeps({
+      lwsGetAddressTxs: async () => ({
+        scanned_height: 100,
+        blockchain_height: 100,
+        transactions: [tx({ hash: RECEIVE_HASH, total_sent: "1", spent_outputs: [{ key_image: KEY_IMAGE }] })],
+      }),
+      fetchTransactionBurnedAtomic: async (hash) => {
+        queried.push(hash)
+        return 0n
+      },
+    }))
+    expect(summary.sendHashes).toEqual([RECEIVE_HASH])
+    expect(queried).toEqual([RECEIVE_HASH])
+    expect(summary.burnedBdx).toBe("0")
+    expect(summary.percent).toBe("0")
   })
 })

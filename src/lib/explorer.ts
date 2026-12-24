@@ -86,16 +86,15 @@ export async function fetchTransactionBurnedAtomic(txHash: string, signal?: Abor
   const encoded = encodeURIComponent(txHash)
   const errors: string[] = []
 
-  for (const path of [`/api/transaction/${encoded}`, `/tx/${encoded}`]) {
-    try {
-      const body = await getJsonWithRetry(`${EXPLORER_BASE_URL}${path}`, signal)
-      const data = unwrapData(body)
-      const burned = parseAtomic(data?.burned)
-      if (burned !== null) return burned
-      errors.push(`${path}: missing burned field`)
-    } catch (error) {
-      errors.push(error instanceof Error ? error.message : String(error))
-    }
+  const path = `/api/transaction/${encoded}`
+  try {
+    const body = await getJsonWithRetry(`${EXPLORER_BASE_URL}${path}`, signal)
+    const data = unwrapData(body)
+    const burned = parseAtomic(data?.burned)
+    if (burned !== null) return burned
+    errors.push(`${path}: missing burned field`)
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : String(error))
   }
 
   throw new Error(`Explorer burn lookup failed for ${txHash}: ${errors.join("; ")}`)

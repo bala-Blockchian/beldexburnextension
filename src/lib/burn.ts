@@ -15,17 +15,19 @@ export function parseAtomicOrZero(value: unknown): bigint {
   return 0n
 }
 
+// done -> returns the send tx hash
 export function selectSends(transactions: LwsAddressTx[]): string[] {
   const hashes: string[] = []
   const seen = new Set<string>()
 
   for (const tx of transactions) {
     const sent = parseAtomicOrZero(tx.total_sent)
+
     const spentKeyImages = (tx.spent_outputs ?? []).some(
       (output) => HEX_64.test(normalizeHex(output.key_image)),
     )
     const hash = normalizeHex(tx.hash)
-
+    // checks for the total sent and the spent key image
     if (sent > 0n && spentKeyImages && HEX_64.test(hash) && !seen.has(hash)) {
       seen.add(hash)
       hashes.push(hash)
@@ -44,9 +46,12 @@ export function formatAtomicToBdx(atomic: bigint): string {
 
 export function percentOfNetworkBurn(burnedAtomic: bigint, networkBurnAtomic: bigint): string {
   if (networkBurnAtomic <= 0n) return "0"
-  const scaled = (burnedAtomic * PERCENT_SCALE * 100n) / networkBurnAtomic
+
+  const scaled = (burnedAtomic * PERCENT_SCALE * 100n) / networkBurnAtomic //this returns as
   const whole = scaled / PERCENT_SCALE
+
   const fraction = (scaled % PERCENT_SCALE).toString().padStart(6, "0").replace(/0+$/, "")
+  
   return fraction ? `${whole}.${fraction}` : whole.toString()
 }
 

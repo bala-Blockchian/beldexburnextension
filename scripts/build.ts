@@ -12,7 +12,7 @@ await mkdir(join(dist, "assets"), { recursive: true })
 await mkdir(join(dist, "icons"), { recursive: true })
 
 const result = await Bun.build({
-  entrypoints: [join(root, "src/content.ts"), join(root, "src/background.ts")],
+  entrypoints: [join(root, "src/panel.ts"), join(root, "src/background.ts")],
   outdir: dist,
   target: "browser",
   format: "iife",
@@ -26,6 +26,11 @@ if (!result.success) {
 }
 
 await copyFile(join(root, "src/manifest.json"), join(dist, "manifest.json"))
+await copyFile(join(root, "src/panel.html"), join(dist, "panel.html"))
+await mkdir(join(dist, "fonts"), { recursive: true })
+for (const font of ["michroma-400.woff2", "space-mono-400.woff2", "space-mono-700.woff2"]) {
+  await copyFile(join(root, "src/fonts", font), join(dist, "fonts", font))
+}
 await copyFile(
   join(bridgeDir, "BeldexLibAppCpp_WASM.wasm"),
   join(dist, "assets/BeldexLibAppCpp_WASM.wasm"),

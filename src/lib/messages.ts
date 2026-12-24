@@ -5,9 +5,17 @@ export interface BurnError {
   message: string
 }
 
+export interface SendBurnResult {
+  hash: string
+  burnedAtomic: string | null
+  error?: string
+}
+
 export interface BurnSummary {
   totalTransactions: number
   sendsScanned: number
+  sendHashes: string[]
+  sendResults: SendBurnResult[]
   burnedAtomic: string
   burnedBdx: string
   networkBurnAtomic: string | null

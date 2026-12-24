@@ -55,6 +55,7 @@ export function normalizeSpendKey(value: string): string {
   return normalized
 }
 
+// returns the address and the private view key
 export async function deriveWalletMaterial(privateSpendKey: string): Promise<DerivedWallet> {
   const spendKey = normalizeSpendKey(privateSpendKey)
   const bridge = await getBridge()
