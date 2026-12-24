@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "sources": ["../src/background.ts"],
+  "sourcesContent": [
+    "function wireSidePanel(): void {\n  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})\n}\n\nchrome.runtime.onInstalled.addListener(wireSidePanel)\nchrome.runtime.onStartup.addListener(wireSidePanel)\nwireSidePanel()\n"
+  ],
+  "mappings": "MAAA,SAAS,CAAa,EAAS,CACxB,OAAO,UAAU,iBAAiB,CAAE,uBAAwB,EAAK,CAAC,EAAE,MAAM,IAAM,EAAE,EAGzF,OAAO,QAAQ,YAAY,YAAY,CAAa,EACpD,OAAO,QAAQ,UAAU,YAAY,CAAa,EAClD,EAAc",
+  "debugId": "5F3D79459C0C027964756E2164756E21",
+  "names": []
+}

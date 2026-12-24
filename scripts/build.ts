@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from "node:fs/promises"
+import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { dirname, join, resolve } from "node:path"
 import { makeIcon } from "./icons"
@@ -40,4 +40,33 @@ for (const size of [16, 48, 128]) {
   await Bun.write(join(dist, `icons/icon${size}.png`), makeIcon(size))
 }
 
-console.log(`Built extension in ${dist}`)
+const web = join(root, "web")
+const publicExt = join(web, "public", "extension")
+const publicFonts = join(web, "public", "fonts")
+await mkdir(publicFonts, { recursive: true })
+for (const font of ["michroma-400.woff2", "space-mono-400.woff2", "space-mono-700.woff2"]) {
+  await copyFile(join(root, "src", "fonts", font), join(publicFonts, font))
+}
+
+async function listFiles(dir: string, base = ""): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const files: string[] = []
+  for (const entry of entries) {
+    const rel = base ? `${base}/${entry.name}` : entry.name
+    if (entry.isDirectory()) files.push(...await listFiles(join(dir, entry.name), rel))
+    else if (entry.isFile()) files.push(rel)
+  }
+  return files.sort()
+}
+
+const extensionFiles = await listFiles(dist)
+await rm(publicExt, { recursive: true, force: true })
+await mkdir(publicExt, { recursive: true })
+for (const rel of extensionFiles) {
+  const target = join(publicExt, rel)
+  await mkdir(dirname(target), { recursive: true })
+  await copyFile(join(dist, rel), target)
+}
+await writeFile(join(publicExt, "files.json"), JSON.stringify(extensionFiles, null, 2) + "\n")
+
+console.log(`Built extension in ${dist} (${extensionFiles.length} files synced to web/public/extension)`)
