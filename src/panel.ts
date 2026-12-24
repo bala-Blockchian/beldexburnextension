@@ -1,3 +1,4 @@
+// done
 import { deriveWalletMaterial } from "./lib/bridge"
 import { fetchNetworkBurnAtomic, fetchTransactionBurnedAtomic } from "./lib/explorer"
 import { lwsGetAddressTxs, lwsLogin } from "./lib/lws"
@@ -6,6 +7,8 @@ import { runBurnTrack, StageError, type RunDeps } from "./lib/run"
 
 const HEX_64 = /^[0-9a-f]{64}$/i
 const EXPLORER_TX_URL = "https://explorer.beldex.io/tx/"
+
+// for the stage labels
 const STAGE_LABELS: Record<Stage, string> = {
   DERIVE: "Key derivation failed",
   LWS_LOGIN: "LWS login failed",
@@ -48,8 +51,11 @@ function boot(): void {
 
   let abortController: AbortController | null = null
 
+  // for rendering the error both the clearError and showError
   const clearError = () => {
+    // for the error box to be hidden
     errorBox.hidden = true
+    // for the error box to be empty
     errorBox.innerHTML = ""
   }
 
@@ -58,26 +64,35 @@ function boot(): void {
     errorBox.hidden = false
   }
 
+  // for the sub button to be disabled on the run
   const setBusy = (value: boolean) => {
     submitBtn.disabled = value
     submitBtn.textContent = value ? "Tracking..." : "Track Burn"
   }
 
+  // done
   const renderSummary = (summary: BurnSummary) => {
+    // updating the html
+    // updating the total txs and the burned txs
     totalEl.textContent = summary.totalTransactions.toLocaleString()
     sendsEl.textContent = summary.sendsScanned.toLocaleString()
+
+    // renders the burned bdx percent
     burnedEl.textContent = summary.burnedBdx
+    // renders the ui based on the burned percent
     percentEl.textContent = summary.percent === null ? "N/A" : `${summary.percent}%`
     percentEl.classList.toggle("warn", summary.percent === null)
 
+    // for the network burned amount
     if (summary.networkBurnAtomic !== null) {
       networkEl.textContent = `${formatAtomicToBdx(summary.networkBurnAtomic)} BDX`
       networkEl.classList.remove("warn")
     } else {
+      // if the network burned amount is null
       networkEl.textContent = "unavailable"
       networkEl.classList.add("warn")
     }
-
+    // if the explorer failded
     if (summary.explorerFailures > 0) {
       failuresEl.textContent = `${summary.explorerFailures} failed`
       failuresEl.classList.add("warn")
@@ -87,7 +102,9 @@ function boot(): void {
     }
 
     if (summary.scannedHeight !== null) {
+      // if there is no blockchian height render nothing
       const chain = summary.blockchainHeight === null ? "" : ` / ${summary.blockchainHeight.toLocaleString()}`
+      // scanned hight / blockchain hight
       heightEl.textContent = `${summary.scannedHeight.toLocaleString()}${chain}`
     } else {
       heightEl.textContent = "N/A"
@@ -119,6 +136,7 @@ function boot(): void {
     fetchTransactionBurnedAtomic,
     fetchNetworkBurnAtomic,
     onProgress: (update) => {
+      // return the status text and the progress bar
       statusText.textContent = update.message
       if (update.total && update.total > 0) {
         progressBar.style.width = `${Math.round(((update.done ?? 0) / update.total) * 100)}%`
@@ -127,28 +145,45 @@ function boot(): void {
   }
 
   eyeBtn.addEventListener("click", () => {
+    // for the eye button to show the key
     const show = keyInput.type === "password"
+    // for the input type to be text or password
     keyInput.type = show ? "text" : "password"
+    // for the text content to be hide or show
     eyeBtn.textContent = show ? "Hide" : "Show"
   })
 
+  // done
   submitBtn.addEventListener("click", () => {
     if (submitBtn.disabled) return
+    // for the key to be trimmed and replaced with 0x
     const key = keyInput.value.trim().replace(/^0x/i, "")
 
+    // for the key to be exactly 64 hexadecimal characters
     if (!HEX_64.test(key)) {
       showError("Invalid private spend key", "Enter exactly 64 hexadecimal characters.")
       return
     }
-
     clearError()
     results.hidden = true
     status.hidden = false
     statusText.textContent = "Starting..."
     progressBar.style.width = "0%"
+    // to disable the submit button
     setBusy(true)
 
     abortController?.abort()
+    const controller = new AbortController()
+    abortController = controller
+    // this is done to prevent the race condition 
+    void runBurnTrack(key, deps, controller.signal)
+      .then((summary) => {
+        // if the run is aborted, return
+        if (controller.signal.aborted) return
+        renderSummary(summary)
+      })
+      .catch((error: unknown) => {
+        abortController?.abort()
     const controller = new AbortController()
     abortController = controller
 
@@ -158,6 +193,21 @@ function boot(): void {
         renderSummary(summary)
       })
       .catch((error: unknown) => {
+        // if the run is aborted, return
+        if (controller.signal.aborted) return
+        const title = error instanceof StageError ? STAGE_LABELS[error.stage] : "Tracking failed"
+        showError(title, error instanceof Error ? error.message : String(error))
+      })
+      .finally(() => {
+        if (abortController === controller) abortController = null
+        // if the run is not aborted, set the busy state to false
+        if (!controller.signal.aborted) {
+          setBusy(false)
+          status.hidden = true
+          progressBar.style.width = "0%"
+        }
+        keyInput.value = ""
+      })
         if (controller.signal.aborted) return
         const title = error instanceof StageError ? STAGE_LABELS[error.stage] : "Tracking failed"
         showError(title, error instanceof Error ? error.message : String(error))

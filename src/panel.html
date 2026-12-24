@@ -1,9 +1,11 @@
+<!-- html file for the panel -->
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Beldex Burn Tracker</title>
+    <!-- adding the style -->
     <style>
       @font-face {
         font-family: "Michroma";
@@ -261,9 +263,11 @@
     </style>
   </head>
   <body>
+    <!-- initializes the wrap -->
     <div class="wrap">
       <div class="header">
         <div class="brand">
+          <!-- header -->
           <div class="brand-mark">B</div>
           <div>
             <div class="brand-title">Beldex Burn Tracker</div>
@@ -277,27 +281,32 @@
         <label class="label" for="bbx-key">Private spend key</label>
         <div class="input-row">
           <input id="bbx-key" type="password" autocomplete="off" spellcheck="false" placeholder="64-character hex private spend key" />
+          <!-- check this functionality -->
           <button class="eye-btn" id="bbx-eye" type="button" aria-label="Toggle key visibility">Show</button>
         </div>
         <p class="hint">Derives your address and private view key locally. Key is never stored.</p>
+        <!-- check this button functionlity -->
         <button class="btn-primary" id="bbx-submit" type="button">Track Burn</button>
       </section>
-
+      <!-- for render the status -->
       <div class="status" id="bbx-status" hidden>
         <div class="spinner"></div>
         <div class="status-text" id="bbx-status-text"></div>
         <div class="progress"><div class="progress-bar" id="bbx-progress-bar"></div></div>
       </div>
-
+      <!-- for render the error -->
       <div class="error" id="bbx-error" hidden></div>
 
+      <!-- for render the results -->
       <section id="bbx-results" hidden>
         <div class="card card-frame balance-card">
           <div class="balance-label">Total BDX burned</div>
+          <!-- check how is burn is rendered -->
           <div class="balance"><span id="bbx-burned">0</span> <span class="unit">BDX</span></div>
           <div class="percent-line"><span id="bbx-percent">0%</span> of overall network burn</div>
         </div>
 
+        <!-- renders the total transactions and sends checked -->
         <div class="stat-grid">
           <div class="stat">
             <div class="stat-label">Total transactions</div>
@@ -308,7 +317,7 @@
             <div class="stat-value" id="bbx-sends">0</div>
           </div>
         </div>
-
+        <!-- renders the network burn, explorer lookups failed, and LWS scan height -->
         <div class="card card-frame">
           <div class="detail-row"><span class="k">Network burn</span><span class="v" id="bbx-network">N/A</span></div>
           <div class="detail-row"><span class="k">Explorer lookups failed</span><span class="v" id="bbx-failures">0</span></div>
@@ -318,7 +327,7 @@
         <h4>Checked sends</h4>
         <div class="hashes" id="bbx-hashes"></div>
       </section>
-
+      
       <footer class="status-footer" id="bbx-footer">
         Results reflect only transactions returned by LWS for the derived address, not the full chain history. Private spend key grants spend authority.
       </footer>

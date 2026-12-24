@@ -10,6 +10,7 @@ export interface ExplorerEmissionResponse {
   }
 }
 
+// done great
 async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), EXPLORER_TIMEOUT_MS)
@@ -49,6 +50,7 @@ async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
 
 async function getJsonWithRetry(url: string, signal?: AbortSignal): Promise<unknown> {
   let lastError: unknown
+
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       return await getJson(url, signal)
@@ -69,18 +71,21 @@ function parseAtomic(value: unknown): bigint | null {
   return null
 }
 
+// check if the responce from the endpoint is ok
 function unwrapData(body: unknown): Record<string, unknown> | null {
   if (typeof body !== "object" || body === null) return null
   const record = body as Record<string, unknown>
   if (typeof record.status === "string" && record.status.toUpperCase() !== "OK" && record.status.toLowerCase() !== "success") {
     return null
   }
+
   if (typeof record.data === "object" && record.data !== null) {
     return record.data as Record<string, unknown>
   }
   return null
 }
 
+// done
 export async function fetchTransactionBurnedAtomic(txHash: string, signal?: AbortSignal): Promise<bigint> {
   if (!HEX_64.test(txHash)) throw new Error(`Invalid transaction hash: ${txHash}`)
   const encoded = encodeURIComponent(txHash)
@@ -92,6 +97,7 @@ export async function fetchTransactionBurnedAtomic(txHash: string, signal?: Abor
     const data = unwrapData(body)
     const burned = parseAtomic(data?.burned)
     if (burned !== null) return burned
+
     errors.push(`${path}: missing burned field`)
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error))
@@ -100,6 +106,7 @@ export async function fetchTransactionBurnedAtomic(txHash: string, signal?: Abor
   throw new Error(`Explorer burn lookup failed for ${txHash}: ${errors.join("; ")}`)
 }
 
+// done
 export async function fetchNetworkBurnAtomic(signal?: AbortSignal): Promise<bigint> {
   const body = await getJsonWithRetry(`${EXPLORER_BASE_URL}/api/emission`, signal)
   const data = unwrapData(body) as ExplorerEmissionResponse["data"] | null

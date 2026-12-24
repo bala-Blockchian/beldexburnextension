@@ -62,7 +62,7 @@ async function fetchWithConcurrency<T, R>(
   signal?: AbortSignal,
 ): Promise<Array<{ ok: true; value: R } | { ok: false; error: unknown }>> {
 
-  const results: Array<{ ok: true; value: R } | { ok: false; error: unknown }> = new Array(items.length)
+  const results: Array<{ ok: true; value: R } | { ok: false; error: unknown }> = new Array(items.length) //with  the lenght of the no of sent tx 
   let cursor = 0
 
   async function next(): Promise<void> {
@@ -83,13 +83,17 @@ async function fetchWithConcurrency<T, R>(
   return results
 }
 
+// done
 export async function runBurnTrack(
   privateSpendKey: string,
   deps: RunDeps,
   signal?: AbortSignal,
+  // We pass controller.signal into runBurnTrack(...) so the async function itself knows when to stop work early instead of keeping running in the background after it is no longer needed.
 ): Promise<BurnSummary> {
+
   const delay = deps.delay ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)))
   const concurrency = deps.concurrency ?? 5
+
   deps.onProgress({ stage: "DERIVE", message: "Deriving address and private view key..." })
 
   let wallet: DerivedWallet
@@ -114,6 +118,7 @@ export async function runBurnTrack(
   try {
     for (let poll = 0; poll < 3; poll++) {
       addressTxs = await deps.lwsGetAddressTxs(wallet.address, wallet.privateViewKey, signal)
+
       const scanned = parseOptionalHeight(addressTxs.scanned_height)
       const chain = parseOptionalHeight(addressTxs.blockchain_height)
       // make sure the scanned amount is greater than or equal to the blockchain hight
@@ -121,6 +126,7 @@ export async function runBurnTrack(
 
       deps.onProgress({
         stage: "LWS_TXS",
+        // send back the scanned blocks and the chain blocks count
         message: `Waiting for LWS to finish scanning (${scanned.toLocaleString()} / ${chain.toLocaleString()})...`,
       })
       await delay(1500)
@@ -130,6 +136,7 @@ export async function runBurnTrack(
     throw wrapStageError("LWS_TXS", error)
   }
   throwIfAborted(signal)
+
   // removes the duplicates
   const transactions = dedupeTransactions(addressTxs!.transactions ?? [])
   const sendHashes = selectSends(transactions)
@@ -141,14 +148,15 @@ export async function runBurnTrack(
 
   deps.onProgress({
     stage: "EXPLORER_TX",
+    // send back the send tx count
     message: `Checking burn on ${sendHashes.length} sent transaction${sendHashes.length === 1 ? "" : "s"}...`,
     done,
     total: sendHashes.length,
   })
-
+  // todo :
   const results = await fetchWithConcurrency(
     sendHashes,
-    concurrency, //why ???
+    concurrency,
     async (hash) => deps.fetchTransactionBurnedAtomic(hash, signal), //retuns the burned amount
     signal,
   )
@@ -157,8 +165,10 @@ export async function runBurnTrack(
     const result = results[index]!
     const hash = sendHashes[index]!
     done++
+
     if (result.ok) {
       if (result.value > 0n) burnedAtomic += result.value
+      // return the hash, burned amount in atomic
       sendResults.push({ hash, burnedAtomic: result.value.toString() })
     } else {
       explorerFailures++
@@ -171,6 +181,7 @@ export async function runBurnTrack(
 
     deps.onProgress({
       stage: "EXPLORER_TX",
+      // updates every time if the sent is checked
       message: `Checking burn on sent transactions (${done}/${sendHashes.length})...`,
       done,
       total: sendHashes.length,
